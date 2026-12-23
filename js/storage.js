@@ -76,6 +76,7 @@ window.cleanTietPPCT = cleanTietPPCT;
 
 window.AppStorage = (function() {
   const KEYS = window.APP_CONFIG.STORAGE_KEYS;
+  let memoryState = null;
 
   // Khởi tạo state mặc định
   function getInitialState() {
@@ -89,18 +90,19 @@ window.AppStorage = (function() {
 
   // Lấy toàn bộ state
   function getState() {
+    if (memoryState) return memoryState;
     try {
       const raw = localStorage.getItem(KEYS.APP_STATE);
       if (!raw) {
         const initial = getInitialState();
         saveState(initial);
-        return initial;
+        return memoryState;
       }
       const parsed = JSON.parse(raw);
       if (!parsed.users || parsed.users.length < 10 || !parsed.users.some(u => u.username === 'nguyenthiphuochoai')) {
         const initial = getInitialState();
         saveState(initial);
-        return initial;
+        return memoryState;
       }
 
       let stateNeedsSave = false;
@@ -167,24 +169,38 @@ window.AppStorage = (function() {
 
       if (stateNeedsSave) {
         saveState(parsed);
+      } else {
+        memoryState = parsed;
       }
 
-      return parsed;
+      return memoryState;
     } catch (e) {
       console.warn('Lỗi đọc localStorage, sử dụng dữ liệu mặc định:', e);
-      return getInitialState();
+      memoryState = getInitialState();
+      return memoryState;
     }
   }
 
-  // Lưu state
+  // Lưu state (luôn cập nhật memoryState và phát sự kiện ngay cả khi localStorage đầy)
   function saveState(state) {
-    try {
-      state.lastUpdated = new Date().toISOString();
-      localStorage.setItem(KEYS.APP_STATE, JSON.stringify(state));
-      window.dispatchEvent(new CustomEvent('khbd:state-changed', { detail: state }));
-    } catch (e) {
-      console.error('Không thể lưu vào localStorage:', e);
+    state.lastUpdated = new Date().toISOString();
+    if (state.plans && Array.isArray(state.plans)) {
+      state.plans.forEach(p => {
+        if (p && p.fileBase64) delete p.fileBase64;
+      });
     }
+    memoryState = state;
+    try {
+      localStorage.setItem(KEYS.APP_STATE, JSON.stringify(state));
+    } catch (e) {
+      console.warn('Bộ nhớ localStorage đầy, đang dùng bộ nhớ phiên làm việc:', e);
+      try {
+        localStorage.removeItem('KHBD_APP_STATE_V3');
+        localStorage.removeItem('KHBD_APP_STATE_V2');
+        localStorage.setItem(KEYS.APP_STATE, JSON.stringify(state));
+      } catch (e2) {}
+    }
+    window.dispatchEvent(new CustomEvent('khbd:state-changed', { detail: state }));
   }
 
   // Quản lý Người dùng Hiện tại (Session)
