@@ -151,7 +151,7 @@ window.UIReviewer = (function() {
       plans = plans.filter(p => {
         if (!p.tuan) return false;
         if (String(p.tuan) === String(filterWeek)) return true;
-        const weeks = String(p.tuan).split(/[,;-\s]+/).map(w => w.trim()).filter(Boolean);
+        const weeks = String(p.tuan).split(/[,;.\s\-]+/).map(w => w.trim()).filter(Boolean);
         return weeks.includes(String(filterWeek));
       });
     }

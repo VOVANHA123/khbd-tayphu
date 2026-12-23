@@ -309,7 +309,7 @@ function handleUploadPlan(data) {
     data.monHoc || 'Khoa học tự nhiên',
     data.khoi || '9',
     data.lop || '9A4',
-    week,
+    week ? ("'" + String(week).replace(/^'+/, '').trim()) : '',
     data.hocKy || 'HK1',
     year,
     data.tacGiaId || 'GV01',

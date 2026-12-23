@@ -523,13 +523,19 @@ window.AppStorage = (function() {
     if (!deptId) deptId = 'To_KHTN_CN';
     if (!deptName) deptName = 'Tổ Khoa học Tự nhiên - Công nghệ';
 
-    // Chuẩn hóa tuần an toàn, không để thành null
+    // Chuẩn hóa tuần an toàn, không để thành null hoặc số thập phân do Google Sheets ép kiểu (vd: 15.18 -> 15, 18)
     let cleanTuan = plan.tuan;
     if (cleanTuan === undefined || cleanTuan === null || cleanTuan === '' || cleanTuan === 0) {
       cleanTuan = (existingLocal && existingLocal.tuan) || 1;
     }
+    if (typeof cleanTuan === 'number') {
+      cleanTuan = String(cleanTuan);
+    }
     if (typeof cleanTuan === 'string') {
-      cleanTuan = cleanTuan.replace(/^Tuần\s*/i, '').trim() || 1;
+      cleanTuan = cleanTuan.replace(/^Tuần\s*/i, '').trim() || '1';
+      if (/^\d+\.\d+$/.test(cleanTuan)) {
+        cleanTuan = cleanTuan.replace('.', ', ');
+      }
     }
 
     return {
